@@ -1,1 +1,0 @@
-/home/aritrash/sudo_game/server/target/debug/sudo_server: /home/aritrash/sudo_game/server/src/main.rs /home/aritrash/sudo_game/server/src/player.rs /home/aritrash/sudo_game/server/src/protocol.rs /home/aritrash/sudo_game/server/src/room.rs

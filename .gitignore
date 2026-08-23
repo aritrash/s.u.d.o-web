@@ -1,0 +1,85 @@
+# ================================
+# S.U.D.O. — Git Ignore
+# ================================
+
+# ----------------
+# Node / Vite
+# ----------------
+
+node_modules/
+client/node_modules/
+
+dist/
+client/dist/
+
+.vite/
+client/.vite/
+
+*.tsbuildinfo
+
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# ----------------
+# Rust / Cargo
+# ----------------
+
+target/
+server/target/
+
+# ----------------
+# Environment
+# ----------------
+
+.env
+.env.*
+!.env.example
+
+# ----------------
+# IDE / Editors
+# ----------------
+
+.vscode/
+.idea/
+
+*.swp
+*.swo
+*~
+
+# ----------------
+# OS files
+# ----------------
+
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ----------------
+# Logs
+# ----------------
+
+*.log
+logs/
+
+# ----------------
+# Temporary files
+# ----------------
+
+tmp/
+temp/
+*.tmp
+
+# ----------------
+# Build / coverage
+# ----------------
+
+coverage/
+.cache/
+
+# ----------------
+# Local development
+# ----------------
+
+.cloudflare/
+cloudflared/
