@@ -83,3 +83,7 @@ coverage/
 
 .cloudflare/
 cloudflared/
+
+.env
+.env.local
+.env.*.local

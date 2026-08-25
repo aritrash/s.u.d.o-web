@@ -4,6 +4,7 @@ import { AudioManager } from "./audio/audio";
 import { SplashScreen } from "./ui/splash";
 import { NoticeScreen } from "./ui/notice";
 import { LobbyScreen } from "./ui/lobby";
+import { SudoSocket, type ServerMessage } from "./network/socket";
 
 const root = document.querySelector<HTMLDivElement>("#app")!;
 
@@ -12,6 +13,64 @@ const audio = new AudioManager();
 const splash = new SplashScreen(root);
 const notice = new NoticeScreen(root, audio);
 const lobby = new LobbyScreen(root);
+const socket = new SudoSocket();
+
+let lobbyMode: "create" | "join" | null = null;
+
+socket.onMessage((message: ServerMessage) => {
+    console.log("[S.U.D.O.] server →", message);
+
+    switch (message.type) {
+        case "welcome":
+            console.log(`[S.U.D.O.] Player ID: ${message.player_id}`);
+            break;
+
+        case "room_created":
+            console.log(`[S.U.D.O.] Room created: ${message.code}`);
+            lobbyMode = "create";
+            lobby.showCreate(message.code, leaveRoom);
+            break;
+
+        case "room_joined":
+            console.log(`[S.U.D.O.] Joined room: ${message.code}`);
+            break;
+
+        case "snapshot":
+            console.log(`[S.U.D.O.] Room snapshot:`, message.players);
+            break;
+
+        case "player_left":
+            console.log(`[S.U.D.O.] Player left: ${message.player_id}`);
+            break;
+
+        case "error":
+            console.error(`[S.U.D.O.] Server error: ${message.message}`);
+            lobby.showError(message.message);
+            break;
+    }
+});
+
+socket.onClose(() => {
+    console.log("[S.U.D.O.] WebSocket connection closed.");
+});
+
+async function ensureSocketConnected(): Promise<boolean> {
+    try {
+        await socket.connect();
+        console.log("[S.U.D.O.] WebSocket connected.");
+        return true;
+    } catch (error) {
+        console.error("[S.U.D.O.] WebSocket connection failed:", error);
+        return false;
+    }
+}
+
+function leaveRoom(): void {
+    socket.disconnect();
+    lobbyMode = null;
+    app.setState("menu");
+    showMainMenu();
+}
 
 async function boot(): Promise<void> {
     await splash.show("studio");
@@ -23,10 +82,12 @@ async function boot(): Promise<void> {
     await splash.show("title");
     app.setState("notice");
 
-    notice.show(() => {
+    notice.show(async () => {
         app.setState("menu");
         showMainMenu();
         audio.playMusic("/assets/audio/menu.ogg", 0.45);
+
+        await ensureSocketConnected();
     });
 }
 
@@ -63,22 +124,41 @@ function showMainMenu(): void {
 
     root.classList.add("fade-in");
 
-    root.querySelector<HTMLButtonElement>("#create-room")!.addEventListener("click", () => {
+    root.querySelector<HTMLButtonElement>("#create-room")!.addEventListener("click", async () => {
         app.setState("lobby");
-        lobby.showCreate("X7K4QP", () => {
-            app.setState("menu");
-            showMainMenu();
-        });
+        lobbyMode = "create";
+
+        const connected = await ensureSocketConnected();
+
+        if (!connected) {
+            lobby.showError("Unable to connect to the S.U.D.O. server.");
+            return;
+        }
+
+        lobby.showCreate("------", leaveRoom);
+        socket.createRoom();
     });
 
-    root.querySelector<HTMLButtonElement>("#join-room")!.addEventListener("click", () => {
+    root.querySelector<HTMLButtonElement>("#join-room")!.addEventListener("click", async () => {
         app.setState("lobby");
+        lobbyMode = "join";
+
+        const connected = await ensureSocketConnected();
+
+        if (!connected) {
+            lobby.showError("Unable to connect to the S.U.D.O. server.");
+            return;
+        }
+
         lobby.showJoin(code => {
-            console.log("JOIN CODE:", code);
-        }, () => {
-            app.setState("menu");
-            showMainMenu();
-        });
+            if (code.length !== 6) {
+                lobby.showError("Access code must contain 6 characters.");
+                return;
+            }
+
+            lobby.showError("");
+            socket.joinRoom(code);
+        }, leaveRoom);
     });
 
     root.querySelector<HTMLButtonElement>("#settings")!.addEventListener("click", () => {
